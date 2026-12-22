@@ -43,10 +43,10 @@ export function handlePrompt(input: HookInput, now = new Date()): string | undef
     // rename은 대상이 있으면 덮어쓰므로, 덮어쓰지 않는 복사(COPYFILE_EXCL) 뒤 원본을 지운다.
     copyFileSync(reviewPath, path.join(root, archivePath), constants.COPYFILE_EXCL);
     unlinkSync(reviewPath);
-    return `검증 메모 \`${REVIEW_FILE}\`를 \`${archivePath}\`로 옮겼다. 이 파일을 이번 작업의 검증 메모로 읽어라.`;
+    return `Review memo \`${REVIEW_FILE}\` was moved to \`${archivePath}\`. Read that file as the review memo for this task.`;
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    return `검증 메모 \`${REVIEW_FILE}\`를 아카이브하지 못했다 (${reason}). \`${REVIEW_FILE}\`를 그대로 읽어라.`;
+    return `Could not archive review memo \`${REVIEW_FILE}\` (${reason}). Read \`${REVIEW_FILE}\` in place.`;
   }
 }
 

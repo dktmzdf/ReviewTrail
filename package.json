@@ -1,10 +1,9 @@
 {
   "name": "commit-review-memo",
-  "displayName": "커밋 리뷰 메모",
-  "description": "코드를 선택하고 한 줄 메모를 적으면 커밋 해시와 함께 REVIEW.md에 쌓는다.",
-  "version": "0.1.2",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.2.0",
   "publisher": "local",
-  "private": true,
   "engines": {
     "vscode": "^1.138.0"
   },
@@ -16,18 +15,18 @@
     "commands": [
       {
         "command": "commitReview.addMemo",
-        "title": "리뷰 메모 추가",
-        "category": "커밋 리뷰"
+        "title": "%command.addMemo%",
+        "category": "%category%"
       },
       {
         "command": "commitReview.handOff",
-        "title": "리뷰 넘기기",
-        "category": "커밋 리뷰"
+        "title": "%command.handOff%",
+        "category": "%category%"
       },
       {
         "command": "commitReview.installHook",
-        "title": "hook 설치",
-        "category": "커밋 리뷰"
+        "title": "%command.installHook%",
+        "category": "%category%"
       }
     ],
     "menus": {
@@ -52,5 +51,11 @@
   },
   "activationEvents": [
     "onStartupFinished"
-  ]
+  ],
+  "l10n": "./l10n",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dktmzdf/ReviewTrail.git"
+  }
 }

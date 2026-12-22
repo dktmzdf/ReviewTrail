@@ -24,7 +24,7 @@ export interface Repository {
 
 /** getAPI(1)이 돌려주는 API. */
 export interface API {
-  readonly state: 'uninitialized' | 'initialized';
+  readonly state: 'uninitialized' | 'initialized'; // 첫 저장소 스캔이 끝나기 전
   readonly onDidChangeState: Event<'uninitialized' | 'initialized'>;
   readonly repositories: Repository[];
   getRepository(uri: Uri): Repository | null;

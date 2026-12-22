@@ -10,6 +10,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { GitExtension } from '../git.js';
 
+const t = vscode.l10n.t;
 let nextAnswer: string | undefined;
 const errors: string[] = [];
 
@@ -20,6 +21,9 @@ export async function run(): Promise<void> {
   window.showErrorMessage = async (message: string) => (errors.push(message), undefined);
 
   const folder = vscode.workspace.workspaceFolders![0].uri.fsPath;
+  step(`표시 언어: ${vscode.env.language}`);
+  // 한국어로 띄웠으면 l10n 번들이 실제로 적용됐는지 본다. 기대값은 아래에서 모두 t()로 만들어 언어와 무관하게 비교한다.
+  if (vscode.env.language === 'ko') assert.equal(t('No commit'), '커밋 미지정', '한국어 l10n 번들이 적용되지 않음');
   if (hasCommits(folder)) await commitScenario(folder);
   else await noCommitScenario(folder);
   console.log('[integration] 모두 통과');
@@ -47,7 +51,7 @@ async function noCommitScenario(folder: string): Promise<void> {
   await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(aPath));
   select(0, 0, 2, 0);
   await addMemo('해시 없는 메모');
-  assert.equal(review(), '# 커밋 검증 메모\n\n## 커밋 미지정\n\n### `src/a.ts:1-2`\n\n```typescript\nexport const v1 = 1;\nexport const v2 = 2;\n```\n\n- 해시 없는 메모\n');
+  assert.equal(review(), `# ${t('Commit Review Memos')}\n\n## ${t('No commit')}\n\n### \`src/a.ts:1-2\`\n\n\`\`\`typescript\nexport const v1 = 1;\nexport const v2 = 2;\n\`\`\`\n\n- 해시 없는 메모\n`);
 
   step('커밋 없음: 선택 없음 → 같은 섹션에 메모만');
   select(0, 0, 0, 0);
@@ -78,7 +82,7 @@ async function commitScenario(repo: string): Promise<void> {
   assert.ok(vscode.window.tabGroups.activeTabGroup.activeTab?.input instanceof vscode.TabInputTextDiff, 'diff 탭이 아님');
   select(1, 0, 3, 0);
   await addMemo('오른쪽 메모');
-  assert.match(review(), new RegExp(`^# 커밋 검증 메모\\n\\n## ${short(second)} — 둘째 커밋: Provider 선택 추가\\n\\n### \`src/a.ts:2-3\`\\n\\n\`\`\`typescript\\nexport const v2 = 200;\\nexport const v3 = 300;\\n\`\`\`\\n\\n- 오른쪽 메모\\n$`));
+  assert.match(review(), new RegExp(`^# ${t('Commit Review Memos')}\\n\\n## ${short(second)} — 둘째 커밋: Provider 선택 추가\\n\\n### \`src/a.ts:2-3\`\\n\\n\`\`\`typescript\\nexport const v2 = 200;\\nexport const v3 = 300;\\n\`\`\`\\n\\n- 오른쪽 메모\\n$`));
 
   step('1. 커밋 diff 왼쪽 선택 → 같은 커밋 섹션');
   // 창이 OS 포커스를 가져야 편집기 포커스가 옮겨진다. Wayland 데스크톱에서는 못 가지므로 xvfb-run으로 실행한다.
@@ -130,7 +134,7 @@ async function commitScenario(repo: string): Promise<void> {
   await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(aPath));
   select(9, 0, 9, 3);
   await addMemo('마지막 메모');
-  assert.match(review(), /^# 커밋 검증 메모\n\n사용자 편집\n/);
+  assert.ok(review().startsWith(`# ${t('Commit Review Memos')}\n\n사용자 편집\n`));
   assert.match(review(), /- 마지막 메모\n$/);
 
   step('6. 리뷰 넘기기 → ReviewArchive 이동, 클립보드 프롬프트');
@@ -141,7 +145,7 @@ async function commitScenario(repo: string): Promise<void> {
   const [archiveName] = readdirSync(path.join(repo, 'ReviewArchive'));
   assert.match(archiveName, /^\d{4}-\d{2}-\d{2}_\d{6}\.md$/);
   assert.equal(readFileSync(path.join(repo, 'ReviewArchive', archiveName), 'utf8'), archived);
-  assert.ok((await vscode.env.clipboard.readText()).startsWith(`$openspec-explore ReviewArchive/${archiveName}의 검증 메모를 읽고`));
+  assert.ok((await vscode.env.clipboard.readText()).startsWith(t('$openspec-explore Read the review memos in {0} and look at the related code and OpenSpec specs together. Summarize the current and desired behavior of each item, and ask me about any item whose intent is unclear.', `ReviewArchive/${archiveName}`).slice(0, 40)));
 
   step('6. REVIEW.md 없을 때 넘기기 → 아무것도 안 바뀜');
   await vscode.commands.executeCommand('commitReview.handOff');
