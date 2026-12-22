@@ -2,7 +2,7 @@
   "name": "commit-review-memo",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "dktmzdf",
   "engines": {
     "vscode": "^1.138.0"
@@ -39,6 +39,7 @@
     }
   },
   "scripts": {
+    "vscode:prepublish": "npm run compile",
     "compile": "tsc -p .",
     "watch": "tsc -watch -p .",
     "test": "npm run compile && node --test \"out/test/**/*.test.js\"",

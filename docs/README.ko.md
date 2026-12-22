@@ -1,11 +1,18 @@
-# 커밋 리뷰 메모 (Review-Trail)
+# 커밋 리뷰 메모 (ReviewTrail)
 
 [English](../README.md) | **한국어**
 
 코드를 선택하고 한 줄 메모를 적으면, 커밋 해시·파일·라인·코드와 함께 저장소 루트의 `REVIEW.md`에 쌓는 VS Code 확장이다. 리뷰가 끝나면 `REVIEW.md`를 `ReviewArchive/<YYYY-MM-DD_HHmmss>.md`로 옮겨 `$openspec-explore`에 넘긴다.
 
-- spec: [`vscode-commit-review-extension.md`](../vscode-commit-review-extension.md)
-- 계획·작업: [`tasks/plan.md`](../tasks/plan.md), [`tasks/todo.md`](../tasks/todo.md)
+## 설치
+
+확장 보기에서 **Commit Review Memo**를 검색하거나 다음을 실행한다.
+
+```sh
+code --install-extension dktmzdf.commit-review-memo
+```
+
+따로 빌드할 필요는 없다. 패키지에 빌드된 JavaScript가 들어 있다.
 
 ## 사용법
 
@@ -23,7 +30,7 @@
 | 일반 파일, staged diff | `## HEAD (abc1234) — HEAD 커밋 제목` |
 | Git 저장소 밖, 커밋 없는 저장소 | `## 커밋 미지정` (작업 폴더 루트의 `REVIEW.md`) |
 
-hook 트리거 문구 (`src/hook.ts`의 `TRIGGERS`):
+hook 트리거 문구:
 
 | 작업 | Codex | Claude Code |
 |---|---|---|
@@ -31,27 +38,11 @@ hook 트리거 문구 (`src/hook.ts`의 `TRIGGERS`):
 | propose | `$openspec-propose` | `/openspec-propose`, `/opsx:propose` |
 | apply | `$openspec-apply-change` | `/openspec-apply-change`, `/opsx:apply` |
 
-트리거 문구는 앞뒤가 공백이나 줄 끝일 때만 인식한다. 다른 명령을 추가하려면 `TRIGGERS`에 한 줄을 넣고 `npm run compile`한다.
-
-## 빌드와 실행
-
-```sh
-npm install
-npm run compile
-```
-
-개발 중에는 이 폴더를 VS Code로 열고 F5를 누르면 Extension Development Host가 뜬다.
-
-### 설치
-
-```sh
-npx @vscode/vsce package --allow-missing-repository --skip-license --no-rewrite-relative-links
-code --install-extension commit-review-memo-0.2.0.vsix
-```
-
-`npx @vscode/vsce`는 처음 실행할 때 도구를 내려받는다. `--no-rewrite-relative-links`는 저장소 URL이 없어서 README의 상대 링크를 바꿀 수 없을 때 필요하다.
+트리거 문구는 앞뒤가 공백이나 줄 끝일 때만 인식한다.
 
 ## Hook 등록
+
+hook을 쓰려면 Node.js가 필요하다(`PATH`에 `node`).
 
 Command Palette에서 **커밋 리뷰: hook 설치**를 실행한다. 확인 창에서 **등록**을 누르면 두 파일에 설치된 확장의 `out/hook.js`를 실행하는 `UserPromptSubmit` hook을 넣는다.
 
@@ -76,13 +67,44 @@ Command Palette에서 **커밋 리뷰: hook 설치**를 실행한다. 확인 창
 
 hook은 트리거가 없거나 `REVIEW.md`가 없으면 아무것도 출력하지 않는다. Git 저장소 안이면 저장소 루트의 `REVIEW.md`를, 밖이면 `cwd`의 `REVIEW.md`를 옮긴다. 실패해도 프롬프트를 막지 않는다(항상 exit 0).
 
-직접 확인:
+## 제한사항 (V1)
+
+- Source Control Graph의 multi-diff 화면에서 왼쪽 창을 선택하면 부모 커밋 해시가 기록될 수 있다. 일반 diff 탭은 왼쪽 창도 오른쪽 커밋으로 기록한다.
+- `REVIEW.md`를 직접 고치고 저장하지 않은 채 hook으로 넘기면, 남은 편집기 버퍼를 저장할 때 `REVIEW.md`가 되살아날 수 있다. 넘기기 전에 저장한다. (**리뷰 넘기기** 명령은 먼저 저장한다.)
+- 저장소나 폴더 하나를 연 경우만 지원한다. 폴더 없이 파일만 열면 메모를 넣을 곳이 없어 오류를 보여 준다.
+- 짧은 해시는 7자 고정이다.
+- `REVIEW.md` 제목, `커밋 미지정` 섹션, 넘기기 프롬프트도 표시 언어를 따른다. 리뷰 중 언어를 바꾸면 `No commit` 섹션이 따로 생긴다. hook이 에이전트에 넘기는 문구는 영어다.
+
+## 라이선스
+
+MIT. [LICENSE](../LICENSE) 참고.
+
+## 개발
+
+- spec: [`vscode-commit-review-extension.md`](../vscode-commit-review-extension.md)
+- 계획·작업: [`tasks/plan.md`](../tasks/plan.md), [`tasks/todo.md`](../tasks/todo.md)
+
+### 빌드와 실행
 
 ```sh
-echo '{"prompt":"$openspec-explore 보자","cwd":"'"$PWD"'"}' | node out/hook.js
+npm install
+npm run compile
 ```
 
-## 테스트
+이 폴더를 VS Code로 열고 F5를 누르면 Extension Development Host가 뜬다.
+
+hook 트리거를 추가하려면 `src/hook.ts`의 `TRIGGERS`에 한 줄을 넣고 컴파일한다.
+
+### 패키징
+
+```sh
+npx @vscode/vsce package
+code --install-extension commit-review-memo-<버전>.vsix
+```
+
+`vsce package`는 먼저 `npm run compile`을 실행한다(`vscode:prepublish`). README의 상대 링크는 `package.json`의 `repository`를 기준으로 GitHub 주소로 바뀐다.
+
+### 테스트
 
 ```sh
 npm test                 # 순수 로직 + hook 단위 테스트 (node:test)
@@ -97,19 +119,13 @@ env -u WAYLAND_DISPLAY \
 
 `test:vscode`는 임시 작업 폴더 세 개(커밋 두 개인 저장소, Git이 아닌 폴더, 커밋 없는 저장소)를 차례로 만들고, 격리된 사용자·확장 폴더로 VS Code를 띄워 `out/integration/suite.js`를 실행한다. `VSCODE_TEST_EXTENSIONS`(`:`로 구분)에 준 확장은 격리 폴더로 복사해 함께 띄운다. GitLens가 없으면 GitLens 단계는 건너뛴다. Wayland 데스크톱 창에서 바로 띄우면 창이 OS 포커스를 못 받아 diff 왼쪽 창 단계가 실패한다. `VSCODE_BIN`에는 `code` CLI 래퍼가 아니라 Electron 실행 파일을 줘야 한다. 래퍼는 창만 띄우고 바로 끝나기 때문이다.
 
-## 제한사항 (V1)
+hook 직접 확인:
 
-- Source Control Graph의 multi-diff 화면에서 왼쪽 창을 선택하면 부모 커밋 해시가 기록될 수 있다. 일반 diff 탭은 왼쪽 창도 오른쪽 커밋으로 기록한다.
-- `REVIEW.md`를 직접 고치고 저장하지 않은 채 hook으로 넘기면, 남은 편집기 버퍼를 저장할 때 `REVIEW.md`가 되살아날 수 있다. 넘기기 전에 저장한다. (**리뷰 넘기기** 명령은 먼저 저장한다.)
-- 저장소나 폴더 하나를 연 경우만 지원한다. 폴더 없이 파일만 열면 메모를 넣을 곳이 없어 오류를 보여 준다.
-- 짧은 해시는 7자 고정이다.
-- `REVIEW.md` 제목, `커밋 미지정` 섹션, 넘기기 프롬프트도 표시 언어를 따른다. 리뷰 중 언어를 바꾸면 `No commit` 섹션이 따로 생긴다. hook이 에이전트에 넘기는 문구는 영어다.
+```sh
+echo '{"prompt":"$openspec-explore 보자","cwd":"'"$PWD"'"}' | node out/hook.js
+```
 
-## 라이선스
-
-MIT. [LICENSE](../LICENSE) 참고.
-
-## 검증 기록
+### 검증 기록
 
 2026-12-21 기준. 자동: `npm test` 15개 통과. `npm run test:vscode`(Xvfb)가 VS Code 1.151.1 + GitLens 19.8.0과 code-oss 1.138.0에서 통과. 2026-12-22: Git이 아닌 폴더와 커밋 없는 저장소 검증 추가, VS Code 1.151.1에서 세 작업 폴더 모두 통과. hook 설치 명령과 Git 밖 hook 추가 후 `npm test` 21개 통과.
 

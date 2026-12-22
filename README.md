@@ -1,11 +1,18 @@
-# Review-Trail (Commit Review Memo)
+# ReviewTrail (Commit Review Memo)
 
 **English** | [한국어](docs/README.ko.md)
 
 A VS Code extension for reviewing commits. Select code, type a one-line note, and it is appended to `REVIEW.md` at the repository root together with the commit hash, file, lines and code. When the review is done, `REVIEW.md` is moved to `ReviewArchive/<YYYY-MM-DD_HHmmss>.md` and handed to an OpenSpec workflow (`$openspec-explore`, etc.) in Codex or Claude Code.
 
-- Spec (Korean): [`vscode-commit-review-extension.md`](vscode-commit-review-extension.md)
-- Plan and tasks (Korean): [`tasks/plan.md`](tasks/plan.md), [`tasks/todo.md`](tasks/todo.md)
+## Install
+
+Search for **Commit Review Memo** in the Extensions view, or run:
+
+```sh
+code --install-extension dktmzdf.commit-review-memo
+```
+
+No build step is needed. The package ships the compiled JavaScript.
 
 ## Usage
 
@@ -23,7 +30,7 @@ A VS Code extension for reviewing commits. Select code, type a one-line note, an
 | Regular file, staged diff | `## HEAD (abc1234) — HEAD subject` |
 | Outside Git, or a repository with no commits | `## No commit`, in the workspace folder's `REVIEW.md` |
 
-Hook triggers (`TRIGGERS` in `src/hook.ts`):
+Hook triggers:
 
 | Step | Codex | Claude Code |
 |---|---|---|
@@ -31,27 +38,11 @@ Hook triggers (`TRIGGERS` in `src/hook.ts`):
 | propose | `$openspec-propose` | `/openspec-propose`, `/opsx:propose` |
 | apply | `$openspec-apply-change` | `/openspec-apply-change`, `/opsx:apply` |
 
-A trigger matches only as a standalone word (surrounded by whitespace or line ends). To add one, append it to `TRIGGERS` and run `npm run compile`.
-
-## Build and run
-
-```sh
-npm install
-npm run compile
-```
-
-Open this folder in VS Code and press F5 to start an Extension Development Host.
-
-### Install
-
-```sh
-npx @vscode/vsce package --allow-missing-repository --skip-license --no-rewrite-relative-links
-code --install-extension commit-review-memo-0.2.0.vsix
-```
-
-`npx @vscode/vsce` downloads the tool on first run. `--no-rewrite-relative-links` is needed while `package.json` has no repository URL.
+A trigger matches only as a standalone word (surrounded by whitespace or line ends).
 
 ## Hook setup
+
+The hook needs Node.js (`node` on `PATH`).
 
 Run **Commit Review: Install Hook** from the Command Palette and confirm. It adds a `UserPromptSubmit` hook that runs the installed extension's `out/hook.js` to:
 
@@ -76,11 +67,41 @@ Manual registration (same entry in both files; `<extension folder>` is `~/.vscod
 
 The hook prints nothing when there is no trigger or no `REVIEW.md`. Inside a Git repository it uses the repository root's `REVIEW.md`; outside Git it uses the one in `cwd`. It never blocks the prompt (always exits 0).
 
+## Limitations (V1)
+
+- In the Source Control Graph multi-diff view, selecting in the left pane may record the parent commit. Regular diff tabs record the right-hand commit for both panes.
+- If `REVIEW.md` has unsaved edits when the hook archives it, saving that editor later recreates `REVIEW.md`. Save first (**Hand Off Review** saves for you).
+- One repository or folder per window. With only a loose file open there is nowhere to put `REVIEW.md`, so an error is shown.
+- Short hashes are fixed at 7 characters.
+- UI languages: English (default) and Korean, following VS Code's display language. The `REVIEW.md` title, the `No commit` heading and the hand-off prompt follow it too, so switching languages mid-review starts a separate `No commit` section. Hook messages to the agent are English.
+
+## Development
+
+- Spec (Korean): [`vscode-commit-review-extension.md`](vscode-commit-review-extension.md)
+- Plan and tasks (Korean): [`tasks/plan.md`](tasks/plan.md), [`tasks/todo.md`](tasks/todo.md)
+- Verification record (Korean): [docs/README.ko.md](docs/README.ko.md#검증-기록)
+
+### Build and run
+
 ```sh
-echo '{"prompt":"$openspec-explore","cwd":"'"$PWD"'"}' | node out/hook.js
+npm install
+npm run compile
 ```
 
-## Tests
+Open this folder in VS Code and press F5 to start an Extension Development Host.
+
+To add a hook trigger, append it to `TRIGGERS` in `src/hook.ts` and compile.
+
+### Package
+
+```sh
+npx @vscode/vsce package
+code --install-extension commit-review-memo-<version>.vsix
+```
+
+`vsce package` runs `npm run compile` first (`vscode:prepublish`). It rewrites relative README links to GitHub URLs using `repository` in `package.json`.
+
+### Tests
 
 ```sh
 npm test    # unit tests for pure logic, hook and hook installer (node:test)
@@ -94,17 +115,12 @@ env -u WAYLAND_DISPLAY \
 
 `test:vscode` creates three temporary workspaces (a repository with two commits, a non-Git folder, a repository with no commits) and runs `out/integration/suite.js` in an isolated VS Code for each. `VSCODE_BIN` must be the Electron executable, not the `code` CLI wrapper. Extensions listed in `VSCODE_TEST_EXTENSIONS` (`:`-separated) are copied into the isolated profile; without GitLens the GitLens step is skipped.
 
+Run the hook by hand:
+
+```sh
+echo '{"prompt":"$openspec-explore","cwd":"'"$PWD"'"}' | node out/hook.js
+```
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-## Limitations (V1)
-
-- In the Source Control Graph multi-diff view, selecting in the left pane may record the parent commit. Regular diff tabs record the right-hand commit for both panes.
-- If `REVIEW.md` has unsaved edits when the hook archives it, saving that editor later recreates `REVIEW.md`. Save first (**Hand Off Review** saves for you).
-- One repository or folder per window. With only a loose file open there is nowhere to put `REVIEW.md`, so an error is shown.
-- Short hashes are fixed at 7 characters.
-- UI languages: English (default) and Korean, following VS Code's display language. The `REVIEW.md` title, the `No commit` heading and the hand-off prompt follow it too, so switching languages mid-review starts a separate `No commit` section. Hook messages to the agent are English.
-
-Verification record: see the [Korean README](docs/README.ko.md#검증-기록).
-# ReviewTrail
