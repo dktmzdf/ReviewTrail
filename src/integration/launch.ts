@@ -6,6 +6,7 @@
  * `code` 같은 CLI 래퍼는 창을 띄우고 바로 끝나므로 쓸 수 없다. 공식 빌드는 `<설치 폴더>/code`,
  * code-oss는 `/usr/lib/electronNN/electron /usr/lib/code/code.mjs`처럼 앱 경로까지 공백으로 이어 준다.
  * VSCODE_TEST_EXTENSIONS에 확장 폴더 경로를 `:`로 이어 주면 격리된 확장 폴더에 복사해 함께 띄운다(예: GitLens).
+ * VSCODE_LOCALE을 주면 그 표시 언어로 띄운다(한국어는 언어 팩을 VSCODE_TEST_EXTENSIONS로 함께 넣어야 한다).
  * VSCODE_EXTENSION_PATH를 주면 이 저장소 대신 그 폴더(예: 설치된 vsix 내용)를 검증 대상 확장으로 띄운다.
  * 그 폴더에는 out/integration/suite.js가 있어야 한다.
  */
@@ -86,6 +87,7 @@ function runVSCode(work: string, name: string, folder: string): number {
     '--skip-welcome',
     '--skip-release-notes',
     '--new-window',
+    ...(process.env.VSCODE_LOCALE ? [`--locale=${process.env.VSCODE_LOCALE}`] : []),
   ], { stdio: 'inherit' });
   return result.status ?? 1;
 }

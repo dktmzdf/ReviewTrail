@@ -1,0 +1,8 @@
+{
+  "displayName": "커밋 리뷰 메모",
+  "description": "코드를 선택하고 한 줄 메모를 적으면 커밋 해시·파일·라인과 함께 REVIEW.md에 쌓는다.",
+  "category": "커밋 리뷰",
+  "command.addMemo": "리뷰 메모 추가",
+  "command.handOff": "리뷰 넘기기",
+  "command.installHook": "hook 설치"
+}

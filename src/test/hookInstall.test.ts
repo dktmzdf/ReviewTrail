@@ -45,7 +45,7 @@ test('버전이 바뀌면 경로만 바꾸고, 같으면 그대로 둔다', () =
 test('JSON이 깨진 파일은 건드리지 않는다', () => {
   const file = path.join(dir, 'broken.json');
   writeFileSync(file, '{ broken');
-  assert.throws(() => applyHookToFile(file, v1, true), /건드리지 않았어/);
+  assert.throws(() => applyHookToFile(file, v1, true), /untouched/);
   assert.equal(readFileSync(file, 'utf8'), '{ broken');
 });
 

@@ -1,0 +1,8 @@
+{
+  "displayName": "Commit Review Memo",
+  "description": "Select code, write a one-line memo, and collect it in REVIEW.md with the commit hash, file and lines.",
+  "category": "Commit Review",
+  "command.addMemo": "Add Review Memo",
+  "command.handOff": "Hand Off Review",
+  "command.installHook": "Install Hook"
+}

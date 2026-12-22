@@ -76,7 +76,7 @@ export function applyHookToFile(file: string, command: string, addIfMissing: boo
   try {
     config = JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
-    throw new Error(`${file}을(를) JSON으로 읽지 못해 건드리지 않았어: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`Left ${file} untouched because it is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
   }
   const result = upsertHook(config, command, addIfMissing);
   if (result === 'added' || result === 'updated') writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`);

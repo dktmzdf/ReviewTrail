@@ -3,8 +3,8 @@ import * as vscode from 'vscode';
 import type { API, GitExtension, Repository } from './git.js';
 import { formatLocation, lineRange, type ReviewEntry } from './reviewFile.js';
 
-/** Git 저장소 밖이거나 커밋이 하나도 없을 때 쓰는 섹션 키. 해시 없이 메모만 모은다. */
-export const NO_COMMIT_SECTION = '커밋 미지정';
+const t = vscode.l10n.t;
+
 
 /** 메모를 넣을 폴더(REVIEW.md가 놓일 곳)와, 메모를 뺀 나머지 항목 정보. */
 export interface ReviewTarget {
@@ -43,7 +43,7 @@ export function currentRoot(git: API | undefined): vscode.Uri {
     if (root) return root;
   }
   const root = soleRepository(git)?.rootUri ?? soleWorkspaceFolder();
-  if (!root) throw new UserError('저장소나 폴더를 연 뒤 실행해 줘.');
+  if (!root) throw new UserError(t('Open a repository or folder first.'));
   return root;
 }
 
@@ -63,7 +63,7 @@ export async function resolveReviewTarget(git: API | undefined): Promise<ReviewT
   if (!repository) {
     // Git 저장소 밖: 해시 없이 작업 폴더 루트의 REVIEW.md에 넣는다.
     const root = vscode.workspace.getWorkspaceFolder(fileUri)?.uri;
-    if (!root) throw new UserError('작업 폴더 밖의 파일이야. 파일이 든 폴더를 연 뒤 실행해 줘.');
+    if (!root) throw new UserError(t('This file is outside the workspace. Open the folder that contains it first.'));
     return { root, entry: { ...noCommitSection(), ...selectionOf(editor, root, fileUri) } };
   }
 
@@ -76,7 +76,7 @@ async function targetWithoutEditor(git: API | undefined): Promise<ReviewTarget> 
   const repository = soleRepository(git);
   if (repository) return { root: repository.rootUri, entry: await headSection(repository) };
   const root = soleWorkspaceFolder();
-  if (!root) throw new UserError('폴더나 파일을 연 뒤 실행해 줘.');
+  if (!root) throw new UserError(t('Open a folder or file first.'));
   return { root, entry: noCommitSection() };
 }
 
@@ -99,13 +99,13 @@ function commitDocumentUri(editor: vscode.TextEditor): vscode.Uri {
  */
 function commitRefOf(uri: vscode.Uri): string | undefined {
   if (uri.scheme === 'file') return undefined;
-  if (uri.scheme !== 'git' && uri.scheme !== 'gitlens') throw new UserError(`커밋을 알 수 없는 문서야 (${uri.scheme}:).`);
+  if (uri.scheme !== 'git' && uri.scheme !== 'gitlens') throw new UserError(t('Cannot tell the commit for this document ({0}:).', uri.scheme));
 
   let ref: unknown;
   try {
     ref = uri.query ? JSON.parse(uri.query).ref : undefined;
   } catch {
-    throw new UserError('diff 문서의 커밋 정보를 읽지 못했어.');
+    throw new UserError(t('Could not read the commit from this diff document.'));
   }
   if (typeof ref !== 'string') return undefined;
   // GitLens는 브랜치 이름의 `/`를 ` ∕ `로 바꿔 둔다.
@@ -129,9 +129,9 @@ function soleWorkspaceFolder(): vscode.Uri | undefined {
   return folders.length === 1 ? folders[0].uri : undefined;
 }
 
-/** 해시 없는 섹션: `커밋 미지정`. */
+/** 해시 없는 섹션: Git 밖이거나 커밋이 없을 때. 표시 언어에 따라 `No commit` / `커밋 미지정`. */
 function noCommitSection(): Section {
-  return { sectionKey: NO_COMMIT_SECTION, subject: '' };
+  return { sectionKey: t('No commit'), subject: '' };
 }
 
 /** 커밋 diff의 섹션: `abc1234`. */
@@ -153,7 +153,7 @@ async function getCommit(repository: Repository, ref: string) {
   try {
     return await repository.getCommit(ref);
   } catch {
-    throw new UserError(`커밋 ${ref}을(를) 찾지 못했어.`);
+    throw new UserError(t('Commit {0} not found.', ref));
   }
 }
 

@@ -2,9 +2,6 @@
  * REVIEW.md 본문 규칙. vscode에 의존하지 않으므로 node:test로 바로 검증한다.
  */
 
-/** 새 REVIEW.md의 첫 내용. */
-export const REVIEW_HEADER = '# 커밋 검증 메모\n';
-
 /** REVIEW.md에 넣을 메모 한 건. location과 code는 코드를 선택했을 때만 있다. */
 export interface ReviewEntry {
   /** 섹션을 찾는 키. 커밋 diff면 `abc1234`, 일반 파일이면 `HEAD (abc1234)`. */

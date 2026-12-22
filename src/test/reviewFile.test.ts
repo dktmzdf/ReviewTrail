@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REVIEW_HEADER, fenceFor, formatLocation, lineRange, planInsertion, type ReviewEntry } from '../reviewFile.js';
+import { fenceFor, formatLocation, lineRange, planInsertion, type ReviewEntry } from '../reviewFile.js';
 
 /** planInsertion 결과를 본문에 적용한다. */
 function apply(text: string, entry: ReviewEntry): string {
@@ -19,7 +19,7 @@ const withCode: ReviewEntry = {
 
 test('새 파일에 첫 섹션을 만든다', () => {
   assert.equal(
-    apply(REVIEW_HEADER, withCode),
+    apply('# 커밋 검증 메모\n', withCode),
     '# 커밋 검증 메모\n\n## abc1234 — Provider 선택 추가\n\n### `src/a.ts:42-48`\n\n```typescript\nif (prev) setProvider(prev)\n```\n\n- 복원되면 좋겠어\n',
   );
 });
