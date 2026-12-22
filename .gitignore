@@ -1,0 +1,9 @@
+node_modules/
+out/
+*.vsix
+.vscode
+.codex
+.claude
+hooks/
+REVIEW.md
+ReviewArchive/

@@ -1,0 +1,56 @@
+{
+  "name": "commit-review-memo",
+  "displayName": "커밋 리뷰 메모",
+  "description": "코드를 선택하고 한 줄 메모를 적으면 커밋 해시와 함께 REVIEW.md에 쌓는다.",
+  "version": "0.1.2",
+  "publisher": "local",
+  "private": true,
+  "engines": {
+    "vscode": "^1.138.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "commitReview.addMemo",
+        "title": "리뷰 메모 추가",
+        "category": "커밋 리뷰"
+      },
+      {
+        "command": "commitReview.handOff",
+        "title": "리뷰 넘기기",
+        "category": "커밋 리뷰"
+      },
+      {
+        "command": "commitReview.installHook",
+        "title": "hook 설치",
+        "category": "커밋 리뷰"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "commitReview.addMemo",
+          "group": "9_commitReview@1"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "test": "npm run compile && node --test \"out/test/**/*.test.js\"",
+    "test:vscode": "npm run compile && node out/integration/launch.js"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/vscode": "~1.138.0",
+    "typescript": "^5.9.0"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ]
+}

@@ -1,0 +1,15 @@
+src/**
+out/test/**
+out/integration/**
+**/*.map
+tasks/**
+.vscode/**
+.gitignore
+tsconfig.json
+vscode-commit-review-extension.md
+.claude/**
+.codex/**
+REVIEW.md
+ReviewArchive/**
+hooks/**
+*.vsix
