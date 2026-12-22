@@ -1,8 +1,8 @@
-# 커밋 리뷰 메모 (ReviewTrail)
+# ReviewTrail (커밋 리뷰 메모)
 
 [English](../README.md) | **한국어**
 
-코드를 선택하고 한 줄 메모를 적으면, 커밋 해시·파일·라인·코드와 함께 저장소 루트의 `REVIEW.md`에 쌓는 VS Code 확장이다. 리뷰가 끝나면 `REVIEW.md`를 `ReviewArchive/<YYYY-MM-DD_HHmmss>.md`로 옮겨 `$openspec-explore`에 넘긴다.
+코드를 선택하고 한 줄 메모를 적으면, 커밋 해시·파일·라인·코드와 함께 저장소 루트의 `REVIEW.md`에 쌓는 VS Code 확장이다. 리뷰가 끝나면 `REVIEW.md`를 `ReviewArchive/<YYYY-MM-DD_HHmmss>.md`로 옮겨 Codex나 Claude Code의 OpenSpec 작업(`$openspec-explore` 등)에 넘긴다.
 
 ## 설치
 
@@ -17,7 +17,7 @@ code --install-extension dktmzdf.commit-review-memo
 ## 사용법
 
 1. diff 화면이나 일반 파일에서 코드를 선택한다(선택 없이도 된다).
-2. 우클릭 → **리뷰 메모 추가** (Command Palette: `커밋 리뷰: 리뷰 메모 추가`). 화면 문구는 VS Code 표시 언어를 따른다(영어 기본, 한국어).
+2. 우클릭 → **리뷰 메모 추가** (Command Palette: `커밋 리뷰: 리뷰 메모 추가`).
 3. 입력창에 한 줄 적고 Enter. Esc를 누르면 아무것도 쓰지 않는다.
 4. 수정·삭제는 `REVIEW.md`를 직접 편집한다.
 5. 넘길 때는 둘 중 하나를 쓴다.
@@ -73,11 +73,7 @@ hook은 트리거가 없거나 `REVIEW.md`가 없으면 아무것도 출력하�
 - `REVIEW.md`를 직접 고치고 저장하지 않은 채 hook으로 넘기면, 남은 편집기 버퍼를 저장할 때 `REVIEW.md`가 되살아날 수 있다. 넘기기 전에 저장한다. (**리뷰 넘기기** 명령은 먼저 저장한다.)
 - 저장소나 폴더 하나를 연 경우만 지원한다. 폴더 없이 파일만 열면 메모를 넣을 곳이 없어 오류를 보여 준다.
 - 짧은 해시는 7자 고정이다.
-- `REVIEW.md` 제목, `커밋 미지정` 섹션, 넘기기 프롬프트도 표시 언어를 따른다. 리뷰 중 언어를 바꾸면 `No commit` 섹션이 따로 생긴다. hook이 에이전트에 넘기는 문구는 영어다.
-
-## 라이선스
-
-MIT. [LICENSE](../LICENSE) 참고.
+- 화면 언어는 영어(기본)와 한국어이며 VS Code 표시 언어를 따른다. `REVIEW.md` 제목, `커밋 미지정` 섹션, 넘기기 프롬프트도 표시 언어를 따른다. 리뷰 중 언어를 바꾸면 `No commit` 섹션이 따로 생긴다. hook이 에이전트에 넘기는 문구는 영어다.
 
 ## 개발
 
@@ -107,7 +103,7 @@ code --install-extension commit-review-memo-<버전>.vsix
 ### 테스트
 
 ```sh
-npm test                 # 순수 로직 + hook 단위 테스트 (node:test)
+npm test    # 순수 로직, hook, hook 설치 단위 테스트 (node:test)
 
 # 실제 VS Code 통합 검증. Xvfb 가상 화면에서 X11로 띄워야 diff 왼쪽 창 포커스가 동작한다.
 env -u WAYLAND_DISPLAY \
@@ -122,7 +118,7 @@ env -u WAYLAND_DISPLAY \
 hook 직접 확인:
 
 ```sh
-echo '{"prompt":"$openspec-explore 보자","cwd":"'"$PWD"'"}' | node out/hook.js
+echo '{"prompt":"$openspec-explore","cwd":"'"$PWD"'"}' | node out/hook.js
 ```
 
 ### 검증 기록
@@ -145,3 +141,7 @@ echo '{"prompt":"$openspec-explore 보자","cwd":"'"$PWD"'"}' | node out/hook.js
 | – | 저장 안 된 `REVIEW.md` 편집 보존 | 자동 통과 |
 | – | Git 아닌 폴더·커밋 없는 저장소 → `커밋 미지정` | 자동 통과 (메모 추가, 선택 없음, 넘기기) |
 | – | vsix 설치본 | VS Code 1.151.1(`~/.vscode/extensions`), code-oss 1.138.0(`~/.vscode-oss/extensions`)에 설치. 설치된 폴더 사본을 `VSCODE_EXTENSION_PATH`로 띄워 통합 검증 전체 통과 (GitLens 포함) |
+
+## 라이선스
+
+MIT. [LICENSE](../LICENSE) 참고.

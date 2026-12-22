@@ -111,9 +111,10 @@ env -u WAYLAND_DISPLAY \
   VSCODE_BIN="$HOME/.local/opt/VSCode-linux-x64/code --ozone-platform=x11" \
   VSCODE_TEST_EXTENSIONS=$HOME/.vscode/extensions/eamodio.gitlens-19.8.0 \
   xvfb-run -a npm run test:vscode
+# code-oss: VSCODE_BIN="/usr/lib/electron42/electron /usr/lib/code/code.mjs --ozone-platform=x11"
 ```
 
-`test:vscode` creates three temporary workspaces (a repository with two commits, a non-Git folder, a repository with no commits) and runs `out/integration/suite.js` in an isolated VS Code for each. `VSCODE_BIN` must be the Electron executable, not the `code` CLI wrapper. Extensions listed in `VSCODE_TEST_EXTENSIONS` (`:`-separated) are copied into the isolated profile; without GitLens the GitLens step is skipped.
+`test:vscode` creates three temporary workspaces (a repository with two commits, a non-Git folder, a repository with no commits) and runs `out/integration/suite.js` in an isolated VS Code for each. `VSCODE_BIN` must be the Electron executable, not the `code` CLI wrapper. Extensions listed in `VSCODE_TEST_EXTENSIONS` (`:`-separated) are copied into the isolated profile; without GitLens the GitLens step is skipped. Launched directly in a Wayland desktop session, the window does not get OS focus and the left-pane step fails.
 
 Run the hook by hand:
 
