@@ -34,7 +34,7 @@ export async function gitApi(): Promise<API | undefined> {
   return api;
 }
 
-/** `리뷰 넘기기`가 쓸 폴더. 활성 편집기의 저장소나 작업 폴더를 쓰고, 편집기가 없으면 하나뿐인 저장소나 작업 폴더를 쓴다. */
+/** REVIEW.md가 놓일 폴더(사이드바와 `리뷰 보관`이 쓴다). 활성 편집기의 저장소나 작업 폴더를 쓰고, 편집기가 없으면 하나뿐인 저장소나 작업 폴더를 쓴다. */
 export function currentRoot(git: API | undefined): vscode.Uri {
   const editor = vscode.window.activeTextEditor;
   if (editor) {

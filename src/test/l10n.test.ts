@@ -9,7 +9,7 @@ const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
 /** 소스에서 vscode.l10n.t('...') / t("...")로 넘기는 원문을 모은다. */
 function sourceStrings(): Set<string> {
   const found = new Set<string>();
-  for (const file of ['src/extension.ts', 'src/commitContext.ts']) {
+  for (const file of ['src/extension.ts', 'src/commitContext.ts', 'src/memoTree.ts']) {
     for (const m of read(file).matchAll(/\bt\((?:'((?:[^'\\]|\\.)*)'|"([^"]*)")/g)) found.add((m[1] ?? m[2]).replace(/\\'/g, "'"));
   }
   return found;

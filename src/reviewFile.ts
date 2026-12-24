@@ -84,7 +84,7 @@ export function findSection(text: string, sectionKey: string): { start: number; 
 }
 
 /** 코드 펜스 밖에 있는 `## ` 제목 줄과 그 시작 오프셋을 순서대로 모은다. */
-function headingOffsets(text: string): { line: string; offset: number }[] {
+function headingOffsets(text: string): { line: string; offset: number }[] { // return value
   const result: { line: string; offset: number }[] = [];
   let openFence: string | undefined;
   let offset = 0;
@@ -113,4 +113,94 @@ function trimEndOffset(text: string, end: number): number {
 /** 삽입 뒤에 줄바꿈이 남지 않으면(줄바꿈 없이 끝난 파일) 붙인다. 뒤에 줄바꿈이 남으면 그 줄바꿈이 구분을 맡는다. */
 function withFinalNewline(text: string, offset: number, insert: string): Insertion {
   return { offset, insert: text.slice(offset).includes('\n') ? insert : `${insert}\n` };
+}
+
+/** 사이드바에 보일 메모 한 건. text는 첫 줄이 라벨이고, 바로 아래 이어 쓴 줄이 있으면 줄바꿈으로 붙는다. */
+export interface ParsedMemo {
+  kind: 'memo';
+  text: string;
+}
+
+/** `### \`path:lines\`` 위치 하나와 그 코드, 그 위치에 달린 메모. */
+export interface ParsedLocation {
+  kind: 'location';
+  location: string;
+  code: string;
+  memos: ParsedMemo[];
+}
+
+/** `## ` 섹션 하나. items는 파일에 나온 순서대로 위치와 위치 없는 메모를 담는다. */
+export interface ParsedSection {
+  heading: string;
+  items: (ParsedLocation | ParsedMemo)[];
+}
+
+/**
+ * REVIEW.md 본문을 사이드바용 섹션 → 위치 → 메모 구조로 읽는다.
+ *
+ * - 코드 펜스 안은 구조로 읽지 않는다. 위치 바로 뒤 첫 펜스만 그 위치의 코드로 잡는다.
+ * - 위치 아래 첫 메모 묶음(빈 줄 없이 이어진 `- ` 줄)만 그 위치의 메모다.
+ *   formatEntry는 위치마다 메모 한 줄을 쓰고, 선택 없이 추가한 메모는 빈 줄 뒤에 붙는다.
+ *   그래서 빈 줄 뒤에 나온 메모는 위치가 아니라 섹션에 단 메모로 본다.
+ * - 메모 바로 아래 이어 쓴 일반 줄은 그 메모에 붙인다. 그 밖의 줄(제목, 문단)은 무시한다.
+ *   사용자가 형식 밖으로 고쳐도 트리가 깨지지 않게 하려는 것이다.
+ */
+export function parseReview(text: string): ParsedSection[] {
+  const sections: ParsedSection[] = [];
+  let section: ParsedSection | undefined;
+  let location: ParsedLocation | undefined;
+  let locationOpen = false;
+  let memo: ParsedMemo | undefined;
+  let fence: string | undefined;
+  let code: string[] | undefined;
+
+  for (const rawLine of text.split('\n')) {
+    const line = rawLine.replace(/\r$/, '');
+    const fenceMark = line.match(/^(`{3,}|~{3,})/)?.[1];
+
+    if (fence !== undefined) {
+      if (fenceMark && fenceMark[0] === fence[0] && fenceMark.length >= fence.length && line.trim() === fenceMark) {
+        if (code && location) location.code = code.join('\n');
+        fence = undefined;
+        code = undefined;
+      } else {
+        code?.push(line);
+      }
+      continue;
+    }
+
+    if (fenceMark) {
+      fence = fenceMark;
+      // 위치 바로 뒤(메모가 아직 없을 때)의 첫 펜스만 그 위치의 코드다.
+      code = locationOpen && location && location.memos.length === 0 && location.code === '' ? [] : undefined;
+      memo = undefined;
+      continue;
+    }
+
+    if (line.startsWith('## ')) {
+      section = { heading: line.slice(3).trim(), items: [] };
+      sections.push(section);
+      location = undefined;
+      locationOpen = false;
+      memo = undefined;
+    } else if (line.startsWith('### ')) {
+      if (!section) continue;
+      const heading = line.slice(4).trim();
+      location = { kind: 'location', location: heading.match(/^`(.+)`$/)?.[1] ?? heading, code: '', memos: [] };
+      section.items.push(location);
+      locationOpen = true;
+      memo = undefined;
+    } else if (/^[-*] /.test(line)) {
+      if (!section) continue;
+      memo = { kind: 'memo', text: line.slice(2).trim() };
+      if (locationOpen && location) location.memos.push(memo);
+      else section.items.push(memo);
+    } else if (line.trim() === '') {
+      if (location && location.memos.length > 0) locationOpen = false;
+      memo = undefined;
+    } else if (memo) {
+      memo.text += `\n${line.trim()}`;
+    }
+  }
+  return sections;
 }

@@ -1,6 +1,5 @@
 /**
- * REVIEW.md 아카이브 규칙. 확장의 `리뷰 넘기기`와 hook이 같은 규칙을 쓰도록 여기에만 둔다.
- * vscode에 의존하지 않는다.
+ * REVIEW.md 아카이브 규칙. vscode에 의존하지 않아 node:test로 바로 검증한다.
  */
 
 export const REVIEW_FILE = 'REVIEW.md';

@@ -1,5 +1,5 @@
 /**
- * Extension Development Host 안에서 실행되는 통합 검증. 커밋이 있는 저장소면 spec Success Criteria 1~6을,
+ * Extension Development Host 안에서 실행되는 통합 검증. 커밋이 있는 저장소면 spec Success Criteria 1~9를,
  * Git이 아니거나 커밋이 없는 폴더면 `커밋 미지정` 섹션 동작을 확인한다.
  * 입력창은 정해 둔 답을 돌려주도록 바꿔치기하고, 오류 알림은 실패로 처리한다.
  */
@@ -9,9 +9,11 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { GitExtension } from '../git.js';
+import type { MemoTreeProvider } from '../memoTree.js';
 
 const t = vscode.l10n.t;
 let nextAnswer: string | undefined;
+let memoTree: MemoTreeProvider;
 const errors: string[] = [];
 
 /** VS Code 테스트 러너가 부르는 진입점. 실패하면 throw해서 VS Code가 exit 1로 끝난다. */
@@ -21,6 +23,8 @@ export async function run(): Promise<void> {
   window.showErrorMessage = async (message: string) => (errors.push(message), undefined);
 
   const folder = vscode.workspace.workspaceFolders![0].uri.fsPath;
+  const extension = vscode.extensions.all.find(e => e.id.endsWith('.commit-review-memo'))!;
+  memoTree = (await extension.activate()).memoTree;
   step(`표시 언어: ${vscode.env.language}`);
   // 한국어로 띄웠으면 l10n 번들이 실제로 적용됐는지 본다. 기대값은 아래에서 모두 t()로 만들어 언어와 무관하게 비교한다.
   if (vscode.env.language === 'ko') assert.equal(t('No commit'), '커밋 미지정', '한국어 l10n 번들이 적용되지 않음');
@@ -58,11 +62,18 @@ async function noCommitScenario(folder: string): Promise<void> {
   await addMemo('메모만');
   assert.match(review(), /- 해시 없는 메모\n\n- 메모만\n$/);
 
-  step('커밋 없음: 리뷰 넘기기');
-  await vscode.commands.executeCommand('commitReview.handOff');
+  step('커밋 없음: 사이드바 트리');
+  assert.deepEqual(tree(), [{ heading: t('No commit'), items: [
+    { kind: 'location', location: 'src/a.ts:1-2', code: 'export const v1 = 1;\nexport const v2 = 2;', memos: [{ kind: 'memo', text: '해시 없는 메모' }] },
+    { kind: 'memo', text: '메모만' },
+  ] }]);
+
+  step('커밋 없음: 리뷰 보관');
+  await vscode.commands.executeCommand('commitReview.archive');
   assertNoErrors();
   assert.ok(!existsSync(reviewPath), 'REVIEW.md가 남아 있음');
   assert.equal(readdirSync(path.join(folder, 'ReviewArchive')).length, 1);
+  assert.deepEqual(tree(), []);
 }
 
 /** 커밋 두 개인 저장소: spec Success Criteria 1~6. */
@@ -137,18 +148,35 @@ async function commitScenario(repo: string): Promise<void> {
   assert.ok(review().startsWith(`# ${t('Commit Review Memos')}\n\n사용자 편집\n`));
   assert.match(review(), /- 마지막 메모\n$/);
 
-  step('6. 리뷰 넘기기 → ReviewArchive 이동, 클립보드 프롬프트');
+  step('6. 사이드바: 섹션 → 위치 → 메모');
+  const sections = tree();
+  assert.deepEqual(sections.map(s => s.heading), [`${short(second)} — 둘째 커밋: Provider 선택 추가`, `${short(first)} — 첫 커밋`, `HEAD (${short(second)}) — 둘째 커밋: Provider 선택 추가`]);
+  assert.deepEqual(sections[0].items[0], { kind: 'location', location: 'src/a.ts:2-3', code: 'export const v2 = 200;\nexport const v3 = 300;', memos: [{ kind: 'memo', text: '오른쪽 메모' }] });
+  assert.deepEqual(sections[2].items.map(i => i.kind === 'memo' ? i.text : i.location), ['메모만', 'src/a.ts:10']);
+
+  step('7. 직접 편집 후 저장 → 사이드바 갱신, 코드 블록 안 ## 무시');
+  await reviewDoc.save();
+  const direct = new vscode.WorkspaceEdit();
+  direct.insert(reviewDoc.uri, reviewDoc.positionAt(reviewDoc.getText().length), '\n## 직접 쓴 섹션\n\n```md\n## 가짜\n```\n\n- 직접 쓴 메모\n');
+  assert.ok(await vscode.workspace.applyEdit(direct));
+  await reviewDoc.save();
+  await waitFor(() => tree().length === 4, '저장한 편집이 사이드바에 반영되지 않음');
+  assert.deepEqual(tree()[3], { heading: '직접 쓴 섹션', items: [{ kind: 'memo', text: '직접 쓴 메모' }] });
+
+  step('8. 리뷰 보관 → ReviewArchive 이동, 클립보드 그대로, 사이드바 비움');
   const archived = review();
-  await vscode.commands.executeCommand('commitReview.handOff');
+  await vscode.env.clipboard.writeText('클립보드 원래 값');
+  await vscode.commands.executeCommand('commitReview.archive');
   assertNoErrors();
   assert.ok(!existsSync(reviewPath), 'REVIEW.md가 남아 있음');
   const [archiveName] = readdirSync(path.join(repo, 'ReviewArchive'));
   assert.match(archiveName, /^\d{4}-\d{2}-\d{2}_\d{6}\.md$/);
   assert.equal(readFileSync(path.join(repo, 'ReviewArchive', archiveName), 'utf8'), archived);
-  assert.ok((await vscode.env.clipboard.readText()).startsWith(t('$openspec-explore Read the review memos in {0} and look at the related code and OpenSpec specs together. Summarize the current and desired behavior of each item, and ask me about any item whose intent is unclear.', `ReviewArchive/${archiveName}`).slice(0, 40)));
+  assert.equal(await vscode.env.clipboard.readText(), '클립보드 원래 값');
+  assert.deepEqual(tree(), []);
 
-  step('6. REVIEW.md 없을 때 넘기기 → 아무것도 안 바뀜');
-  await vscode.commands.executeCommand('commitReview.handOff');
+  step('9. REVIEW.md 없을 때 보관 → 아무것도 안 바뀜');
+  await vscode.commands.executeCommand('commitReview.archive');
   assertNoErrors();
   assert.deepEqual(readdirSync(path.join(repo, 'ReviewArchive')), [archiveName]);
 
@@ -190,6 +218,11 @@ async function addMemo(answer: string | undefined): Promise<void> {
 /** 확장이 오류 알림을 띄웠으면 실패시킨다. */
 function assertNoErrors(): void {
   assert.deepEqual(errors.splice(0), []);
+}
+
+/** 사이드바 트리 내용. */
+function tree() {
+  return memoTree.snapshot();
 }
 
 /** 진행 단계를 출력한다. */

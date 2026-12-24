@@ -2,7 +2,7 @@
   "name": "commit-review-memo",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "publisher": "dktmzdf",
   "engines": {
     "vscode": "^1.138.0"
@@ -19,14 +19,33 @@
         "category": "%category%"
       },
       {
-        "command": "commitReview.handOff",
-        "title": "%command.handOff%",
-        "category": "%category%"
-      },
+        "command": "commitReview.archive",
+        "title": "%command.archive%",
+        "category": "%category%",
+        "icon": "$(archive)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "commitReview",
+          "title": "%view.container%",
+          "icon": "media/review.svg"
+        }
+      ]
+    },
+    "views": {
+      "commitReview": [
+        {
+          "id": "commitReview.memos",
+          "name": "%view.memos%"
+        }
+      ]
+    },
+    "viewsWelcome": [
       {
-        "command": "commitReview.installHook",
-        "title": "%command.installHook%",
-        "category": "%category%"
+        "view": "commitReview.memos",
+        "contents": "%view.welcome%"
       }
     ],
     "menus": {
@@ -34,6 +53,13 @@
         {
           "command": "commitReview.addMemo",
           "group": "9_commitReview@1"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "commitReview.archive",
+          "when": "view == commitReview.memos && commitReview.hasReview",
+          "group": "navigation"
         }
       ]
     }
@@ -50,9 +76,6 @@
     "@types/vscode": "~1.138.0",
     "typescript": "^5.9.0"
   },
-  "activationEvents": [
-    "onStartupFinished"
-  ],
   "l10n": "./l10n",
   "license": "MIT",
   "repository": {
